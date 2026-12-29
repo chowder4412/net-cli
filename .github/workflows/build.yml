@@ -41,35 +41,36 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Install dependencies in clean venv
+      - name: Install dependencies & test (Unix)
+        if: runner.os != 'Windows'
         run: |
           python -m venv .venv
-          .venv/bin/pip install --upgrade pip || .venv\Scripts\pip install --upgrade pip
-          .venv/bin/pip install -r requirements.txt || .venv\Scripts\pip install -r requirements.txt
+          .venv/bin/pip install --upgrade pip
+          .venv/bin/pip install -r requirements.txt
+          .venv/bin/pytest -v
+          .venv/bin/pyinstaller --onefile --name netcli --collect-data cmd2 --additional-hooks-dir=hooks --clean main.py
+          ./dist/netcli interface show --json
+          ./dist/netcli doctor --json
 
-      - name: Run unit tests
-        run: |
-          .venv/bin/pytest -v || .venv\Scripts\pytest -v
-
-      - name: Build binary with PyInstaller
-        run: |
-          .venv/bin/pyinstaller --onefile --name netcli --collect-data cmd2 --additional-hooks-dir=hooks --clean main.py || .venv\Scripts\pyinstaller --onefile --name netcli --collect-data cmd2 --additional-hooks-dir=hooks --clean main.py
-
-      - name: Smoke test binary
-        run: |
-          ./dist/netcli interface show --json || .\dist\netcli.exe interface show --json
-
-      - name: Build Windows Installer (Inno Setup)
-        if: matrix.os_name == 'windows'
+      - name: Install dependencies, test & build (Windows)
+        if: runner.os == 'Windows'
         shell: pwsh
         run: |
+          python -m venv .venv
+          .venv\Scripts\pip install --upgrade pip
+          .venv\Scripts\pip install -r requirements.txt
+          .venv\Scripts\pytest -v
+          .venv\Scripts\pyinstaller --onefile --name netcli --collect-data cmd2 --additional-hooks-dir=hooks --clean main.py
+          .\dist\netcli.exe interface show --json
+          .\dist\netcli.exe doctor --json
           iscc installer\netcli.iss
 
-      - name: Rename binary for release
+      - name: Stage release artifacts
         shell: bash
         run: |
           mkdir -p release
           cp "${{ matrix.binary_path }}" "release/${{ matrix.artifact_name }}"
+          (cd release && sha256sum * > "SHA256SUMS-${{ matrix.os_name }}.txt")
 
       - name: Upload build artifact
         uses: actions/upload-artifact@v4

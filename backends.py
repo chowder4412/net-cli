@@ -151,8 +151,15 @@ class BaseNetworkBackend(abc.ABC):
 
     def get_listening_ports(self) -> list[dict[str, object]]:
         """Return listening TCP/UDP sockets with owning PID and process name."""
+        try:
+            conns = psutil.net_connections(kind="inet")
+        except psutil.AccessDenied as exc:
+            raise NetworkCommandError(
+                "Permission denied reading system sockets. Run as Administrator or with sudo."
+            ) from exc
+
         results: list[dict[str, object]] = []
-        for conn in psutil.net_connections(kind="inet"):
+        for conn in conns:
             if conn.status not in ("LISTEN", "NONE"):
                 continue
             if conn.type == socket.SOCK_STREAM and conn.status != "LISTEN":

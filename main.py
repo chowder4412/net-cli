@@ -801,7 +801,11 @@ class DiagShell(BaseContextShell):
     @with_argparser(json_parser)
     def do_ports(self, args) -> None:
         """List listening TCP/UDP ports with owning process name and PID."""
-        ports = self.backend.get_listening_ports()
+        try:
+            ports = self.backend.get_listening_ports()
+        except NetworkCommandError as exc:
+            self.fail(str(exc))
+            return
         rows = [[str(p["proto"]), str(p["address"]), str(p["pid"]), str(p["process"])] for p in ports]
         self.output_table(ports, ["Proto", "Address", "PID", "Process"], rows, title="Listening Ports", as_json=args.json)
 

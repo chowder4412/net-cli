@@ -644,9 +644,12 @@ def test_doctor_stats_and_diag_ports_json(capsys):
     stats = json.loads(capsys.readouterr().out)
     assert isinstance(stats, list) and len(stats) > 0
 
-    assert run_cli(["diag", "ports", "--json"]) == 0
-    ports = json.loads(capsys.readouterr().out)
-    assert isinstance(ports, list)
+    with patch("backends.BaseNetworkBackend.get_listening_ports", return_value=[
+        {"proto": "TCP", "address": "127.0.0.1:8080", "pid": 1234, "process": "python"}
+    ]):
+        assert run_cli(["diag", "ports", "--json"]) == 0
+        ports = json.loads(capsys.readouterr().out)
+        assert isinstance(ports, list) and ports[0]["proto"] == "TCP"
 
 
 # --- Auto-Updater & Version Tests ---
