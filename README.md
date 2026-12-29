@@ -43,17 +43,24 @@ netcli update
 ```
 
 ### Linux & macOS
-Download the binary for your OS from [Releases](../../releases), then run:
+
+#### Option 1 — Homebrew
 ```bash
-chmod +x netcli
-sudo install -m 755 netcli /usr/local/bin/netcli
+brew install chowder4412/tap/netcli
+```
+
+#### Option 2 — Pre-Built Binary
+Download `netcli-linux-x64` (Linux) or `netcli-macos-arm64` (macOS) from [Releases](../../releases), then run:
+```bash
+chmod +x netcli-*
+sudo install -m 755 netcli-* /usr/local/bin/netcli
 # macOS only, if Gatekeeper blocks the binary:
 xattr -d com.apple.quarantine /usr/local/bin/netcli
 ```
 Or install to `~/.local/bin` using the built-in command:
 ```bash
-chmod +x netcli
-./netcli install
+chmod +x netcli-*
+./netcli-* install
 ```
 
 ### Run from Source
@@ -144,3 +151,7 @@ netcli plugin reload
 pytest -v
 pyinstaller --onefile --name netcli --collect-data cmd2 --additional-hooks-dir=hooks --clean main.py
 ```
+
+## License
+
+ISC License — see [LICENSE](LICENSE).

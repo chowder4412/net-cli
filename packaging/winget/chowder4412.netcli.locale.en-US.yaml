@@ -5,7 +5,7 @@ Publisher: chowder4412
 PublisherUrl: https://github.com/chowder4412/net-cli
 PackageName: netcli
 PackageUrl: https://github.com/chowder4412/net-cli
-License: MIT
+License: ISC
 ShortDescription: Cross-platform netsh-style network CLI
 Description: >-
   Cross-platform interactive and one-line network configuration CLI inspired by Windows netsh,
