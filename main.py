@@ -43,7 +43,7 @@ ip_set_parser.add_argument("--dry-run", action="store_true", help="Preview OS co
 wlan_connect_parser = Cmd2ArgumentParser()
 wlan_connect_parser.add_argument("ssid", help="Wi-Fi network name (SSID)")
 wlan_connect_parser.add_argument("password", nargs="?", default=None, help="Wi-Fi password (optional for saved/open)")
-wlan_connect_parser.add_argument("--ask", "-a", action="store_true", help="Prompt for password securely without shell history")
+wlan_connect_parser.add_argument("-p", "--passwd", "--ask", "-a", dest="ask", action="store_true", help="Prompt for password securely without shell history")
 
 dry_run_parser = Cmd2ArgumentParser()
 dry_run_parser.add_argument("--dry-run", action="store_true", help="Preview OS commands without executing")
@@ -109,6 +109,14 @@ class BaseContextShell(cmd2.Cmd):
                     self.poutput(line)
                 self.backend._dry_run_log = []
             self.backend.dry_run = prev
+
+    def _read_command_line(self, prompt: str) -> str:
+        """Exit netcli immediately on Ctrl+C at the prompt (matching netsh)."""
+        try:
+            return super()._read_command_line(prompt)
+        except KeyboardInterrupt:
+            self.poutput()
+            raise SystemExit(0)
 
     def sigint_handler(self, signum: int, frame: FrameType | None) -> None:
         """Exit netcli on Ctrl+C at the prompt (like netsh); interrupt running commands otherwise."""
@@ -505,7 +513,7 @@ class WlanShell(BaseContextShell):
 
     @with_argparser(wlan_connect_parser)
     def do_connect(self, args) -> None:
-        """Connect to a new or saved Wi-Fi network. Usage: connect <ssid> [password] [--ask]"""
+        """Connect to a new or saved Wi-Fi network. Usage: connect <ssid> [password] [-p|--passwd]"""
         password = args.password
         if args.ask and password is None:
             password = getpass.getpass(f"Wi-Fi password for '{args.ssid}': ")
@@ -936,7 +944,7 @@ Contexts & Commands:
   interface ipv6 show|set|auto               Manage IPv6 addresses
   interface dns set <iface> <dns...>         Set DNS servers
   wlan profiles|scan|disconnect|delete       Manage Wi-Fi profiles and connections
-  wlan connect <ssid> [password] [--ask]     Connect to Wi-Fi (inline or masked prompt)
+  wlan connect <ssid> [password] [--passwd]  Connect to Wi-Fi (inline or masked prompt)
   firewall show|allow|block|delete           Manage inbound port rules
   route show|add|delete                      Manage static IPv4 routes
   portproxy show|add|delete                  Manage TCP port forwarding

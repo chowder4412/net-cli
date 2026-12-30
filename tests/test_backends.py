@@ -593,6 +593,11 @@ def test_ctrl_c_at_prompt_exits_cleanly():
         shell.sigint_handler(2, None)
     assert exc.value.code == 0
 
+    with patch("cmd2.Cmd._read_command_line", side_effect=KeyboardInterrupt):
+        with pytest.raises(SystemExit) as exc2:
+            shell._read_command_line("netcli wlan> ")
+        assert exc2.value.code == 0
+
 
 @patch("main.get_backend")
 @patch("getpass.getpass", return_value="HiddenPass123")
@@ -605,8 +610,8 @@ def test_wlan_connect_ask_prompt_and_inline_both_work(mock_getpass, mock_get_bac
     assert run_cli(["wlan", "connect", "CafeWiFi", "InlinePass"]) == 0
     fake_backend.connect_wifi.assert_called_with("CafeWiFi", "InlinePass")
 
-    # 2. --ask prompts securely via getpass
-    assert run_cli(["wlan", "connect", "CafeWiFi", "--ask"]) == 0
+    # 2. --passwd / -p prompts securely via getpass
+    assert run_cli(["wlan", "connect", "CafeWiFi", "--passwd"]) == 0
     mock_getpass.assert_called_once()
     fake_backend.connect_wifi.assert_called_with("CafeWiFi", "HiddenPass123")
 

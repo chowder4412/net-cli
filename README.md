@@ -121,8 +121,8 @@ netcli profile save office "Wi-Fi" 192.168.1.50 255.255.255.0 192.168.1.1 1.1.1.
 netcli profile apply office --dry-run
 netcli int ip set "Wi-Fi" 192.168.1.50 255.255.255.0 --confirm 30
 
-# Connect to Wi-Fi with inline password OR masked prompt (--ask)
-netcli wlan connect "My Home WiFi" --ask
+# Connect to Wi-Fi with inline password OR masked prompt (-p / --passwd)
+netcli wlan connect "My Home WiFi" --passwd
 
 # Live traffic stats
 netcli interface stats
