@@ -1012,7 +1012,7 @@ Contexts & Commands:
   winhttp show|set|reset                     Manage system HTTP proxy
   reset ip|winsock                           Reset TCP/IP stack or Winsock/DNS cache
   diag check|ports|myip|ping|trace|lookup    Connectivity diagnostics & public IP
-  privacy dns|ip                             Privacy DNS presets & public IP check
+  privacy dns <iface> <preset|dhcp> | ip     Privacy DNS (or 'dhcp' reset) & public IP
   profile list|save|apply|delete             Save and switch network config presets
   doctor [--json]                            Check privileges and native OS tools
   plugin list|create|reload                  Manage ~/.netcli/plugins/
