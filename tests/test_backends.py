@@ -711,6 +711,29 @@ def test_tab_completion_clean_subcommands():
     assert "alias" not in ip_cmds and "macro" not in ip_cmds
 
 
+@patch("urllib.request.urlopen")
+def test_diag_myip_and_privacy_presets(mock_urlopen, capsys):
+    resp_mock = MagicMock()
+    resp_mock.read.return_value = b'{"ip": "203.0.113.42"}'
+    resp_mock.__enter__.return_value = resp_mock
+    mock_urlopen.return_value = resp_mock
+
+    assert run_cli(["diag", "myip", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"public_ip": "203.0.113.42"}
+
+    assert run_cli(["privacy", "ip", "--json"]) == 0
+    assert json.loads(capsys.readouterr().out) == {"public_ip": "203.0.113.42"}
+
+    assert run_cli(["privacy", "dns", "Wi-Fi", "cloudflare", "--dry-run"]) == 0
+    out = capsys.readouterr().out
+    assert "1.1.1.1" in out and "1.0.0.1" in out
+
+    assert run_cli(["privacy", "dns", "Wi-Fi", "dhcp", "--dry-run"]) == 0
+    out_dhcp = capsys.readouterr().out
+    assert "set dns name=Wi-Fi dhcp" in out_dhcp
+
+
+
 
 
 

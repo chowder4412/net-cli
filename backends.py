@@ -9,6 +9,8 @@ import shutil
 import socket
 import subprocess
 import tempfile
+import urllib.error
+import urllib.request
 from pathlib import Path
 from xml.sax.saxutils import escape as xml_escape
 import psutil
@@ -227,6 +229,23 @@ class BaseNetworkBackend(abc.ABC):
             "dns_sample_ips": dns_ips[:3],
         }
 
+    def get_public_ip(self) -> str:
+        """Fetch the currently visible public IP address."""
+        req = urllib.request.Request(
+            "https://api.ipify.org?format=json",
+            headers={"User-Agent": "netcli"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=8) as resp:
+                import json as _json
+                data = _json.loads(resp.read().decode("utf-8"))
+                ip = str(data.get("ip", "")).strip()
+                if not ip:
+                    raise NetworkCommandError("Public IP service returned an empty address.")
+                return ip
+        except urllib.error.URLError as exc:
+            raise NetworkCommandError(f"Failed to fetch public IP: {exc.reason}") from exc
+
     def doctor(self) -> dict[str, object]:
         """Check privileges and availability of native OS networking tools."""
         system = platform.system()
@@ -253,6 +272,10 @@ class BaseNetworkBackend(abc.ABC):
 
     @abc.abstractmethod
     def set_dns(self, interface: str, dns_servers: list[str]) -> str:
+        pass
+
+    @abc.abstractmethod
+    def reset_dns(self, interface: str) -> str:
         pass
 
     @abc.abstractmethod
@@ -378,6 +401,11 @@ class WindowsBackend(BaseNetworkBackend):
         for idx, dns in enumerate(dns_servers[1:], start=2):
             self._run(["netsh", "interface", "ipv4", "add", "dns", f"name={interface}", dns, f"index={idx}"])
         return f"Set DNS on {interface} -> {', '.join(dns_servers)}"
+
+    def reset_dns(self, interface: str) -> str:
+        self.require_admin()
+        self._run(["netsh", "interface", "ipv4", "set", "dns", f"name={interface}", "dhcp"])
+        return f"Reset DNS on {interface} to DHCP."
 
     def list_wifi_profiles(self) -> str:
         return self._run(["netsh", "wlan", "show", "profiles"])
@@ -612,6 +640,13 @@ class LinuxBackend(BaseNetworkBackend):
         self._run(["nmcli", "connection", "up", conn])
         return f"Set DNS on {interface} -> {', '.join(dns_servers)}"
 
+    def reset_dns(self, interface: str) -> str:
+        self.require_admin()
+        conn = self._get_connection_name(interface)
+        self._run(["nmcli", "connection", "modify", conn, "ipv4.dns", ""])
+        self._run(["nmcli", "connection", "up", conn])
+        return f"Reset DNS on {interface} ({conn}) to automatic."
+
     def list_wifi_profiles(self) -> str:
         return self._run(["nmcli", "-f", "NAME,TYPE,DEVICE", "connection", "show"])
 
@@ -802,6 +837,11 @@ class MacOSBackend(BaseNetworkBackend):
         servers = dns_servers if dns_servers else ["empty"]
         self._run(["networksetup", "-setdnsservers", interface, *servers])
         return f"Set DNS on {interface} -> {', '.join(servers)}"
+
+    def reset_dns(self, interface: str) -> str:
+        self.require_admin()
+        self._run(["networksetup", "-setdnsservers", interface, "empty"])
+        return f"Reset DNS on {interface} to automatic."
 
     def list_wifi_profiles(self) -> str:
         device = self._get_wifi_device()

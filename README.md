@@ -110,10 +110,14 @@ netcli firewall allow 8080 tcp
 netcli firewall delete 8080 tcp
 netcli firewall show --json
 
-# Diagnostics, listening ports, doctor, and saved profiles
+# Diagnostics, public IP check, privacy DNS presets, doctor, and saved profiles
 netcli diag check
 netcli diag ports
+netcli diag myip
 netcli diag ping 1.1.1.1
+netcli privacy dns "Wi-Fi" cloudflare
+netcli privacy dns "Wi-Fi" quad9
+netcli privacy dns "Wi-Fi" dhcp
 netcli doctor
 
 # Save & switch network presets (and safe --dry-run / --confirm rollback)

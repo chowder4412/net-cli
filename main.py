@@ -53,6 +53,15 @@ update_parser = Cmd2ArgumentParser()
 update_parser.add_argument("--check", action="store_true", help="Only check if a newer release exists")
 update_parser.add_argument("--repo", default=None, help="GitHub repo (owner/name) override")
 
+privacy_dns_parser = Cmd2ArgumentParser()
+privacy_dns_parser.add_argument("interface", help="Interface name (e.g., Wi-Fi, eth0)")
+privacy_dns_parser.add_argument(
+    "preset",
+    choices=["cloudflare", "quad9", "google", "adguard", "dhcp"],
+    help="Privacy DNS preset or 'dhcp' to reset",
+)
+privacy_dns_parser.add_argument("--dry-run", action="store_true", help="Preview OS commands without executing")
+
 
 class BaseContextShell(cmd2.Cmd):
     """Base shell with '..', 'up', abbreviations, JSON output, and full Tab-completion."""
@@ -861,6 +870,15 @@ class DiagShell(BaseContextShell):
         except NetworkCommandError as exc:
             self.fail(str(exc))
 
+    @with_argparser(json_parser)
+    def do_myip(self, args) -> None:
+        """Show your currently visible public IP address."""
+        try:
+            ip = self.backend.get_public_ip()
+            self.output_data({"public_ip": ip}, [f"Public IP: {ip}"], as_json=args.json)
+        except NetworkCommandError as exc:
+            self.fail(str(exc))
+
 
 @register_context(RootNetShell, "profile")
 class ProfileShell(BaseContextShell):
@@ -937,6 +955,41 @@ class ProfileShell(BaseContextShell):
             self.fail(str(exc))
 
 
+PRIVACY_DNS_PRESETS = {
+    "cloudflare": ["1.1.1.1", "1.0.0.1"],
+    "quad9": ["9.9.9.9", "149.112.112.112"],
+    "google": ["8.8.8.8", "8.8.4.4"],
+    "adguard": ["94.140.14.14", "94.140.15.15"],
+}
+
+
+@register_context(RootNetShell, "privacy")
+class PrivacyShell(BaseContextShell):
+    """Safe-browsing privacy presets (privacy DNS and public IP check)."""
+
+    @with_argparser(privacy_dns_parser)
+    def do_dns(self, args) -> None:
+        """Switch DNS to a privacy preset (cloudflare|quad9|google|adguard|dhcp)."""
+        try:
+            with self._dry_run_if(args.dry_run):
+                if args.preset == "dhcp":
+                    self.poutput(self.backend.reset_dns(args.interface))
+                else:
+                    servers = PRIVACY_DNS_PRESETS[args.preset]
+                    self.poutput(self.backend.set_dns(args.interface, servers))
+        except NetworkCommandError as exc:
+            self.fail(str(exc))
+
+    @with_argparser(json_parser)
+    def do_ip(self, args) -> None:
+        """Show your currently visible public IP address (verify VPN/proxy masking)."""
+        try:
+            ip = self.backend.get_public_ip()
+            self.output_data({"public_ip": ip}, [f"Public IP: {ip}"], as_json=args.json)
+        except NetworkCommandError as exc:
+            self.fail(str(exc))
+
+
 TOP_LEVEL_HELP = """netcli - Cross-platform netsh-style network CLI
 
 Usage:
@@ -958,7 +1011,8 @@ Contexts & Commands:
   portproxy show|add|delete                  Manage TCP port forwarding
   winhttp show|set|reset                     Manage system HTTP proxy
   reset ip|winsock                           Reset TCP/IP stack or Winsock/DNS cache
-  diag check|ports|ping|trace|lookup         Connectivity diagnostics & listening ports
+  diag check|ports|myip|ping|trace|lookup    Connectivity diagnostics & public IP
+  privacy dns|ip                             Privacy DNS presets & public IP check
   profile list|save|apply|delete             Save and switch network config presets
   doctor [--json]                            Check privileges and native OS tools
   plugin list|create|reload                  Manage ~/.netcli/plugins/
