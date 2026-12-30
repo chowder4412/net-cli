@@ -700,6 +700,18 @@ def test_updater_downloads_and_replaces_binary(mock_fetch, _, mock_urlopen, tmp_
     assert exe_path.read_bytes() == b"NEW-BINARY-BYTES"
 
 
+def test_tab_completion_clean_subcommands():
+    shell = RootNetShell()
+    iface_cmds = shell.complete_interface("", "interface ", 10, 10)
+    assert "ip" in iface_cmds and "show" in iface_cmds
+    assert "alias" not in iface_cmds and "set" not in iface_cmds
+
+    ip_cmds = shell.completedefault("", "int ip ", 7, 7)
+    assert "set" in ip_cmds and "show" in ip_cmds and "dhcp" in ip_cmds
+    assert "alias" not in ip_cmds and "macro" not in ip_cmds
+
+
+
 
 
 

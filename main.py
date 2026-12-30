@@ -57,7 +57,10 @@ update_parser.add_argument("--repo", default=None, help="GitHub repo (owner/name
 class BaseContextShell(cmd2.Cmd):
     """Base shell with '..', 'up', abbreviations, JSON output, and full Tab-completion."""
 
-    INTERNAL_SKIP = {"help", "history", "quit", "up", "do_dotdot", "set", "shortcuts", "shell", "edit", "py"}
+    INTERNAL_SKIP = {
+        "alias", "edit", "eof", "help", "history", "ipy", "macro",
+        "py", "quit", "run_pyscript", "run_script", "shortcuts", "shell", "up",
+    }
 
     def __init__(self, backend, prompt_path: str):
         super().__init__(allow_cli_args=False)
@@ -136,10 +139,15 @@ class BaseContextShell(cmd2.Cmd):
         return True
 
     def get_subcommands(self) -> list[str]:
-        return [
-            cmd for cmd in self.get_all_commands()
-            if cmd not in self.INTERNAL_SKIP and not cmd.startswith("_")
-        ]
+        cmds = []
+        for cmd in self.get_all_commands():
+            if cmd in self.INTERNAL_SKIP or cmd.startswith("_"):
+                continue
+            # Skip cmd2's built-in 'set' unless this shell explicitly defines its own do_set
+            if cmd == "set" and getattr(type(self), "do_set", None) is cmd2.Cmd.do_set:
+                continue
+            cmds.append(cmd)
+        return cmds
 
     def resolve_abbreviation(self, token: str, silent: bool = False) -> str | None:
         commands = self.get_subcommands() + ["quit", "help", "up"]
